@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1B2B4B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Evangelism">
+<title>Evangelism Manager</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{--navy:#1B2B4B;--navy2:#2A3F6F;--gold:#C9A227;--gold2:#F0CB5A;--bg:#F5F4F0;--white:#FFFFFF;--text:#1E2433;--muted:#64748B;--border:#E2E0D8;--teal:#0F6E56;--teal-bg:#E1F5EE;--purple:#534AB7;--purple-bg:#EEEDFE;--amber:#854F0B;--amber-bg:#FAEEDA;--blue:#185FA5;--blue-bg:#E6F1FB;--red:#A32D2D;--red-bg:#FCEBEB;--green:#3B6D11;--green-bg:#EAF3DE;--safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--text)}
+#app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(66px + var(--safe-bot))}
+.hdr{background:var(--navy);color:#fff;padding:calc(10px + var(--safe-top)) 16px 10px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.hdr-back{width:34px;height:34px;border:1px solid rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;flex-shrink:0;color:#fff;background:none;font-family:inherit}
+.hdr-info{flex:1;min-width:0}
+.hdr-title{font-size:17px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-sub{font-size:11px;color:rgba(255,255,255,0.5);margin-top:1px}
+.hdr-act{cursor:pointer;padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;font-size:12px;color:#fff;white-space:nowrap;font-family:inherit;display:flex;align-items:center;gap:5px}
+/* sync indicator */
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sync-ok{background:#4CAF50}
+.sync-pending{background:#FFC107;animation:pulse 1s infinite}
+.sync-err{background:#F44336}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+#bnav{background:var(--white);border-top:0.5px solid var(--border);display:flex;padding-bottom:var(--safe-bot);flex-shrink:0;box-shadow:0 -1px 8px rgba(0,0,0,0.06)}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;color:var(--muted);position:relative;min-height:56px;transition:color 0.15s}
+.ni.on{color:var(--navy)}
+.ni-ico{font-size:22px;line-height:1}
+.ni-lbl{font-size:10px;margin-top:3px;font-weight:500}
+.ni.on::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;background:var(--gold);border-radius:50%}
+.ni-badge{position:absolute;top:6px;right:calc(50% - 16px);background:var(--gold);color:var(--navy);border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
+.pad{padding:16px}
+.sec-lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin:18px 0 8px}
+.sec-lbl:first-child{margin-top:0}
+.card{background:var(--white);border-radius:12px;border:0.5px solid var(--border);overflow:hidden;margin-bottom:10px}
+.card-p{padding:14px 16px}
+.fg{margin-bottom:13px}
+.lbl{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:4px}
+.req{color:var(--gold);font-size:14px;line-height:1}
+input[type=text],input[type=tel],input[type=number],input[type=password],select,textarea{width:100%;padding:11px 13px;font-size:15px;border:1px solid var(--border);border-radius:10px;background:var(--white);color:var(--text);outline:none;font-family:inherit;transition:border-color 0.15s;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748B' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{width:100%;padding:13px;font-size:15px;font-weight:600;border:none;border-radius:12px;cursor:pointer;transition:all 0.15s;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(0.98)}
+.btn-p{background:var(--navy);color:#fff}
+.btn-g{background:var(--gold);color:var(--navy)}
+.btn-o{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.btn-sm{padding:7px 14px;font-size:13px;width:auto;border-radius:8px}
+.btn:disabled{opacity:0.45;cursor:not-allowed;transform:none}
+.badge{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:600}
+.b-new{background:var(--blue-bg);color:var(--blue)}
+.b-vis{background:var(--amber-bg);color:var(--amber)}
+.b-con{background:var(--green-bg);color:var(--green)}
+.b-fol{background:var(--purple-bg);color:var(--purple)}
+.b-los{background:var(--red-bg);color:var(--red)}
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sc{background:var(--white);border-radius:12px;border:0.5px solid var(--border);padding:12px;text-align:center}
+.sv{font-size:26px;font-weight:700;line-height:1.1}
+.sl{font-size:11px;color:var(--muted);margin-top:3px}
+.gi{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:0.5px solid var(--border);cursor:pointer;transition:background 0.1s}
+.gi:last-child{border-bottom:none}
+.gi:active{background:var(--bg)}
+.av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;color:#fff}
+.gn{font-size:15px;font-weight:600;color:var(--text)}
+.gm{font-size:12px;color:var(--muted);margin-top:2px}
+.sb{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:10px 13px;margin-bottom:10px}
+.sb input{border:none;outline:none;flex:1;font-size:15px;background:transparent;color:var(--text)}
+.empty{text-align:center;padding:48px 24px}
+.empty-ico{font-size:48px;margin-bottom:12px;opacity:0.4}
+.empty-txt{font-size:15px;color:var(--muted)}
+#toast{position:fixed;bottom:calc(72px + var(--safe-bot));left:16px;right:16px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:500;text-align:center;z-index:9999;transform:translateY(20px);opacity:0;transition:all 0.25s;pointer-events:none}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{background:#0F6E56}
+#toast.err{background:#A32D2D}
+#toast.warn{background:#854F0B}
+#login{min-height:100%;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(40px + var(--safe-top)) 24px 40px;overflow-y:auto}
+.l-logo{width:80px;height:80px;background:var(--gold);border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:42px;margin-bottom:18px;flex-shrink:0}
+.l-title{font-size:30px;font-weight:700;color:#fff;margin-bottom:4px;text-align:center}
+.l-sub{font-size:14px;color:rgba(255,255,255,0.4);text-align:center;margin-bottom:28px}
+.l-card{background:var(--white);border-radius:18px;padding:22px;width:100%;max-width:380px}
+.l-opt{display:flex;align-items:center;gap:14px;padding:14px;border:1.5px solid var(--border);border-radius:12px;cursor:pointer;margin-bottom:10px;transition:all 0.15s}
+.l-opt:hover,.l-opt.sel{border-color:var(--gold);background:var(--amber-bg)}
+.l-ico{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--bg);flex-shrink:0}
+.l-info h3{font-size:15px;font-weight:600;color:var(--text);margin:0}
+.l-info p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.prog{background:var(--border);border-radius:4px;height:6px;overflow:hidden;margin-bottom:4px}
+.prog-f{background:var(--gold);border-radius:4px;height:100%;transition:width 0.4s}
+.lbr{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:0.5px solid var(--border)}
+.lbr:last-child{border-bottom:none}
+.lbr-r{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.r1{background:#FFD700;color:#7A5800}
+.r2{background:#C0C0C0;color:#444}
+.r3{background:#CD7F32;color:#4A2800}
+.rn{background:var(--bg);color:var(--muted)}
+.lbr-sc{font-size:22px;font-weight:700;color:var(--navy)}
+#map-el{height:340px;border-radius:12px;overflow:hidden;border:0.5px solid var(--border)}
+.ins-card{background:var(--white);border-radius:12px;border:0.5px solid var(--border);padding:14px 16px;margin-bottom:10px;border-left:3px solid var(--gold)}
+.ins-t{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--gold);margin-bottom:5px}
+.ins-txt{font-size:14px;color:var(--text);line-height:1.65}
+.cki{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:0.5px solid var(--border)}
+.cki:last-child{border-bottom:none}
+.toggle{width:44px;height:26px;border-radius:13px;background:var(--border);position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0}
+.toggle.on{background:var(--teal)}
+.toggle-t{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.toggle.on .toggle-t{transform:translateX(18px)}
+#drawer{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-radius:20px 20px 0 0;padding:10px 0 calc(16px + var(--safe-bot));z-index:300;transform:translateY(100%);transition:transform 0.3s cubic-bezier(0.32,0.72,0,1);max-height:80vh;overflow-y:auto}
+#drawer.open{transform:translateY(0)}
+#dov{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:290;opacity:0;pointer-events:none;transition:opacity 0.3s}
+#dov.show{opacity:1;pointer-events:all}
+.d-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px}
+.d-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 12px}
+.di{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border-radius:12px;cursor:pointer;transition:background 0.15s}
+.di:active{background:var(--bg)}
+.di-ico{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.di-lbl{font-size:11px;color:var(--muted);text-align:center;font-weight:500}
+.wa-msg{background:#DCF8C6;border-radius:12px;padding:13px 15px;font-size:14px;line-height:1.6;color:#1A1A1A;margin-bottom:8px;white-space:pre-line}
+.note-item{background:var(--bg);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+.note-dt{font-size:11px;color:var(--muted);margin-bottom:4px}
+.note-txt{font-size:14px;color:var(--text)}
+.spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--white);color:var(--muted);cursor:pointer;transition:all 0.15s}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border)}
+.info-row:last-child{border-bottom:none}
+.info-k{font-size:13px;color:var(--muted)}
+.info-v{font-size:13px;font-weight:500;color:var(--text);text-align:right;max-width:60%}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-lbl{width:76px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.bar-wrap{flex:1;height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--gold);border-radius:4px;transition:width 0.5s}
+.bar-val{font-size:12px;font-weight:600;color:var(--text);min-width:24px;text-align:right}
+.highlight-card{background:var(--navy);border-radius:12px;padding:18px;color:#fff;margin-bottom:10px;position:relative;overflow:hidden}
+.highlight-card::before{content:'';position:absolute;top:-20px;right:-20px;width:100px;height:100px;border:20px solid rgba(201,162,39,0.12);border-radius:50%}
+/* offline queue badge */
+.q-badge{background:var(--amber-bg);color:var(--amber);border:1px solid #FAC775;border-radius:8px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+/* setup screen */
+.setup-step{display:flex;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.setup-step:last-child{border-bottom:none}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px}
+.step-content h4{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.step-content p{font-size:13px;color:var(--muted);line-height:1.5}
+code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:12px;font-family:monospace;color:var(--navy)}
+</style>
+</head>
+<body>
+<div id="login" style="display:none"></div>
+<div id="app" style="display:none">
+  <div class="hdr" id="hdr"></div>
+  <div id="screen"></div>
+  <div id="bnav"></div>
+</div>
+<div id="dov" onclick="closeDrawer()"></div>
+<div id="drawer"><div class="d-handle"></div><div class="d-grid" id="d-grid"></div></div>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<canvas id="qr-canvas" style="display:none"></canvas>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════════════
+const APP_VER = '2.0';
+const STATUTS = ['Nouveau','Visiteur','Converti','En suivi','Perdu'];
+const S_CLS   = {Nouveau:'b-new',Visiteur:'b-vis',Converti:'b-con','En suivi':'b-fol',Perdu:'b-los'};
+const ETHNIES = ['Baoulé','Bété','Dioula','Guéré','Malinké','Sénoufo','Agni','Attié','Ébrié','Krou','Wobé','Mossi','Burkinabé','Ghanéen','Nigérian','Sénégalais','Autre'];
+const ZONES_CI = {
+  yopougon:[5.3364,-4.0691],cocody:[5.3653,-3.9832],'adjamé':[5.3564,-4.0281],
+  adjame:[5.3564,-4.0281],abobo:[5.4197,-4.0450],plateau:[5.3196,-4.0228],
+  marcory:[5.2856,-3.9870],treichville:[5.2917,-4.0108],'port-bouet':[5.2544,-3.9346],
+  koumassi:[5.2842,-3.9742],'attécoubé':[5.3479,-4.0494],attecoube:[5.3479,-4.0494],
+  bingerville:[5.3583,-3.8854],anyama:[5.4872,-4.0484],songon:[5.3806,-4.2039],
+  williamsville:[5.3497,-4.0225],riviera:[5.3800,-3.9600],riviéra:[5.3800,-3.9600]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let USER = null, CUR = 'dashboard', MAP_INST = null, QR_STREAM = null;
+let EDIT_ID = null, LIST_FILTER = 'Tous', LIST_Q = '';
+
+// ─── Sync state ──────────────────────────────────────────────
+let SYNC_STATUS = 'idle'; // idle | pending | ok | err
+let OFFLINE_QUEUE = [];   // actions à envoyer quand réseau revient
+
+// ═══════════════════════════════════════════════════════════════
+// LOCAL STORAGE (source de vérité locale)
+// ═══════════════════════════════════════════════════════════════
+function D() {
+  try {
+    const d = localStorage.getItem('em_v2');
+    return d ? JSON.parse(d) : initData();
+  } catch(e) { return initData(); }
+}
+function initData() {
+  return {
+    guests:[], users:[],
+    settings:{ adminPin:'1234', sheetUrl:'', campagne:'Campagne 2026', claudeKey:'', userName:'' },
+    offlineQueue:[]
+  };
+}
+function save(data) { try { localStorage.setItem('em_v2', JSON.stringify(data)); } catch(e){} }
+function uid() { return 'em_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+function getSheetUrl() { return D().settings.sheetUrl || ''; }
+function hasSheet()    { return !!getSheetUrl(); }
+
+// ═══════════════════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ═══════════════════════════════════════════════════════════════
+async function sheetPost(body) {
+  const url = getSheetUrl();
+  if (!url) throw new Error('URL Google Sheet non configurée');
+  const resp = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain'},
+    body: JSON.stringify(body)
+  });
+  const text = await resp.text();
+  return JSON.parse(text);
+}
+
+async function sheetGet(params={}) {
+  const url = getSheetUrl();
+  if (!url) throw new Error('URL Google Sheet non configurée');
+  const qs = new URLSearchParams(params).toString();
+  const resp = await fetch(url + (qs?'?'+qs:''));
+  const text = await resp.text();
+  return JSON.parse(text);
+}
+
+// ─── Sync en arrière-plan ────────────────────────────────────
+async function syncToSheet(action, payload) {
+  if (!hasSheet()) {
+    // Garder en queue locale
+    const d = D();
+    d.offlineQueue = d.offlineQueue || [];
+    d.offlineQueue.push({ action, payload, ts: Date.now() });
+    save(d);
+    OFFLINE_QUEUE = d.offlineQueue;
+    setSyncStatus('pending');
+    return { success:true, queued:true };
+  }
+  setSyncStatus('pending');
+  try {
+    const res = await sheetPost({ action, ...payload });
+    if (res.success) {
+      setSyncStatus('ok');
+      flushQueue(); // essayer de vider la queue en attente
+      return res;
+    } else {
+      throw new Error(res.error || 'Erreur inconnue');
+    }
+  } catch(e) {
+    setSyncStatus('err');
+    // Mettre en queue pour réessayer
+    const d = D();
+    d.offlineQueue = d.offlineQueue || [];
+    d.offlineQueue.push({ action, payload, ts: Date.now() });
+    save(d); OFFLINE_QUEUE = d.offlineQueue;
+    throw e;
+  }
+}
+
+async function flushQueue() {
+  const d = D();
+  const q = d.offlineQueue || [];
+  if (!q.length || !hasSheet()) return;
+  const remaining = [];
+  for (const item of q) {
+    try {
+      await sheetPost({ action: item.action, ...item.payload });
+    } catch(e) { remaining.push(item); }
+  }
+  d.offlineQueue = remaining;
+  save(d); OFFLINE_QUEUE = remaining;
+  if (!remaining.length) setSyncStatus('ok');
+}
+
+async function pullFromSheet() {
+  if (!hasSheet()) return;
+  setSyncStatus('pending');
+  try {
+    const res = await sheetGet({ action:'get_all' });
+    if (res.guests) {
+      const d = D();
+      // Fusionner : le sheet a la vérité
+      const local_map = {};
+      d.guests.forEach(g => local_map[g.id] = g);
+      res.guests.forEach(g => { local_map[g.id] = {...(local_map[g.id]||{}), ...g}; });
+      d.guests = Object.values(local_map);
+      save(d);
+      setSyncStatus('ok');
+      return d.guests.length;
+    }
+  } catch(e) { setSyncStatus('err'); }
+}
+
+function setSyncStatus(s) {
+  SYNC_STATUS = s;
+  const dot = document.getElementById('sync-dot');
+  if (dot) {
+    dot.className = 'sync-dot sync-'+s;
+    dot.title = s==='ok'?'Synchronisé':s==='pending'?'Synchronisation...':s==='err'?'Hors ligne':'';
+  }
+}
+
+// ─── Auto-pull toutes les 30s si sheet configuré ─────────────
+setInterval(()=>{ if(hasSheet() && USER) pullFromSheet(); }, 30000);
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(()=>t.className='', 2800);
+}
+function avColor(name) {
+  const c=['#1B2B4B','#0F6E56','#534AB7','#854F0B','#185FA5','#993556','#3B6D11','#712B13'];
+  let h=0; for(let i=0;i<(name||'').length;i++) h=(h*31+name.charCodeAt(i))%c.length;
+  return c[h];
+}
+function initials(p,n){ return ((p||'')[0]||'').toUpperCase()+((n||'')[0]||'').toUpperCase(); }
+function fmtDate(ts){ return ts?new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'}):'-'; }
+function guestBadge(s){ return `<span class="badge ${S_CLS[s]||'b-new'}">${s||'Nouveau'}</span>`; }
+function getCoords(lieu) {
+  if(!lieu) return null;
+  const l = lieu.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  for(const [z,c] of Object.entries(ZONES_CI)) {
+    if(l.includes(z.normalize('NFD').replace(/[\u0300-\u036f]/g,''))) return c;
+  }
+  return null;
+}
+function waLink(tel,msg){ const t=tel.replace(/\s/g,'').replace(/^0/,'225'); return `https://wa.me/${t}?text=${encodeURIComponent(msg)}`; }
+function destroyMap(){ if(MAP_INST){MAP_INST.remove();MAP_INST=null;} }
+function stopQR(){ if(QR_STREAM){QR_STREAM.getTracks().forEach(t=>t.stop());QR_STREAM=null;} }
+
+// ═══════════════════════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════════════════════
+const NAV = [
+  {id:'dashboard',ico:'📊',lbl:'Accueil'},
+  {id:'register', ico:'➕',lbl:'Enregistrer'},
+  {id:'list',     ico:'👥',lbl:'Invités'},
+  {id:'more',     ico:'☰', lbl:'Plus'}
+];
+const DRAWER = [
+  {id:'checkin',     ico:'✅',lbl:'Check-in',    bg:'#E1F5EE'},
+  {id:'map',         ico:'🗺️',lbl:'Carte',       bg:'#E6F1FB'},
+  {id:'leaderboard', ico:'🏆',lbl:'Classement',  bg:'#FAEEDA'},
+  {id:'intelligence',ico:'🧠',lbl:'Intelligence',bg:'#EEEDFE'},
+  {id:'messages',    ico:'💬',lbl:'Messages',    bg:'#DCF8C6'},
+  {id:'sync_screen', ico:'🔄',lbl:'Synchroniser',bg:'#E6F1FB'},
+  {id:'settings',    ico:'⚙️',lbl:'Réglages',   bg:'#F1EFE8'},
+  {id:'export',      ico:'📤',lbl:'Exporter',   bg:'#FCEBEB'},
+];
+
+function renderNav() {
+  const d = D();
+  const total = USER.role==='admin'
+    ? d.guests.length
+    : d.guests.filter(g=>g.invite_id===USER.id).length;
+  document.getElementById('bnav').innerHTML = NAV.map(n=>`
+    <div class="ni${CUR===n.id?' on':''}" onclick="navigate('${n.id}')">
+      ${n.id==='list'&&total?`<span class="ni-badge">${total}</span>`:''}
+      <div class="ni-ico">${n.ico}</div>
+      <div class="ni-lbl">${n.lbl}</div>
+    </div>`).join('');
+  document.getElementById('d-grid').innerHTML = DRAWER.map(d=>`
+    <div class="di" onclick="closeDrawer();navigate('${d.id}')">
+      <div class="di-ico" style="background:${d.bg}">${d.ico}</div>
+      <div class="di-lbl">${d.lbl}</div>
+    </div>`).join('');
+}
+
+function renderHdr(title, sub, back=false, action=null) {
+  document.getElementById('hdr').innerHTML = `
+    ${back?`<button class="hdr-back" onclick="navigate('list')">‹</button>`:''}
+    <div class="hdr-info">
+      <div class="hdr-title">${title}</div>
+      ${sub?`<div class="hdr-sub">${sub}</div>`:''}
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      ${hasSheet()?`<div id="sync-dot" class="sync-dot sync-${SYNC_STATUS}" title="Sync"></div>`:'<span style="font-size:10px;color:rgba(255,255,255,0.35);white-space:nowrap">hors-ligne</span>'}
+      ${action?`<button class="hdr-act" onclick="${action.fn}">${action.lbl}</button>`:''}
+      ${!back?`<button class="hdr-act" onclick="showUserMenu()">${(USER?.name||'?').split(' ')[0]}</button>`:''}
+    </div>`;
+}
+
+function navigate(screen, params={}) {
+  stopQR(); destroyMap();
+  if(screen==='more'){ openDrawer(); return; }
+  CUR = screen;
+  renderNav();
+  const screens = {
+    dashboard:   renderDashboard,
+    register:    ()=>renderRegister(params.id||null),
+    list:        renderList,
+    checkin:     renderCheckin,
+    map:         renderMap,
+    leaderboard: renderLeaderboard,
+    intelligence:renderIntelligence,
+    messages:    renderMessages,
+    settings:    renderSettings,
+    sync_screen: renderSyncScreen,
+    export:      doExport,
+    guest_detail:()=>renderGuestDetail(params.id),
+  };
+  if(screens[screen]) screens[screen]();
+}
+function openDrawer(){ document.getElementById('drawer').classList.add('open'); document.getElementById('dov').classList.add('show'); }
+function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('dov').classList.remove('show'); }
+
+// ═══════════════════════════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════════════════════════
+function showLogin() {
+  document.getElementById('app').style.display='none';
+  document.getElementById('login').style.display='flex';
+  renderLoginStep(1);
+}
+function renderLoginStep(step, role=null) {
+  const d = D();
+  const hasSetup = !!d.settings.sheetUrl || d.guests.length > 0 || d.users.length > 0;
+  if(step===1){
+    document.getElementById('login').innerHTML=`
+      <div class="l-logo">✦</div>
+      <div class="l-title">Evangelism<br>Manager</div>
+      <div class="l-sub">${d.settings.campagne||'Campagne 2026'}</div>
+      <div class="l-card">
+        <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:12px">Je suis...</div>
+        <div class="l-opt${role==='admin'?' sel':''}" onclick="renderLoginStep(1,'admin')">
+          <div class="l-ico">🛡️</div>
+          <div class="l-info"><h3>Administrateur</h3><p>Dashboard complet + réglages</p></div>
+        </div>
+        <div class="l-opt${role==='evang'?' sel':''}" onclick="renderLoginStep(1,'evang')">
+          <div class="l-ico">🙏</div>
+          <div class="l-info"><h3>Évangéliste / Pasteur</h3><p>Enregistrer mes invités</p></div>
+        </div>
+        ${role?`<button class="btn btn-p" style="margin-top:10px" onclick="renderLoginStep(2,'${role}')">Continuer →</button>`:''}
+      </div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.2);margin-top:16px">v${APP_VER}</div>`;
+  } else if(step===2 && role==='admin'){
+    document.getElementById('login').innerHTML=`
+      <div class="l-logo">🛡️</div>
+      <div class="l-title">Admin</div>
+      <div class="l-sub">Code PIN administrateur</div>
+      <div class="l-card">
+        <div class="fg"><div class="lbl">PIN</div>
+          <input type="password" id="l-pin" placeholder="• • • •" inputmode="numeric" maxlength="6" style="font-size:26px;letter-spacing:10px;text-align:center">
+        </div>
+        <button class="btn btn-p" onclick="loginAdmin()">Entrer →</button>
+        <button class="btn btn-o" style="margin-top:8px" onclick="renderLoginStep(1)">← Retour</button>
+      </div>`;
+    setTimeout(()=>document.getElementById('l-pin')?.focus(),150);
+  } else if(step===2 && role==='evang'){
+    const users = d.users.filter(u=>u.role==='evang');
+    document.getElementById('login').innerHTML=`
+      <div class="l-logo">🙏</div>
+      <div class="l-title">Évangéliste</div>
+      <div class="l-sub">Sélectionnez ou créez votre compte</div>
+      <div class="l-card" style="max-height:70vh;overflow-y:auto">
+        ${users.length?`
+          <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px">Comptes existants</div>
+          ${users.map(u=>`
+            <div class="l-opt" onclick="loginEvang('${u.id}')">
+              <div class="av" style="background:${u.color||avColor(u.name)};width:40px;height:40px;font-size:14px;flex-shrink:0">${(u.name||'?')[0].toUpperCase()}</div>
+              <div class="l-info"><h3>${u.name}</h3><p>${d.guests.filter(g=>g.invite_id===u.id).length} invités enregistrés</p></div>
+            </div>`).join('')}
+          <div style="height:1px;background:var(--border);margin:14px 0"></div>
+          <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px">Nouveau compte</div>`:'<div style="font-size:13px;color:var(--muted);margin-bottom:10px">Premier lancement — créez votre compte</div>'}
+        <div class="fg"><input type="text" id="l-name" placeholder="Votre nom complet (ex: Pasteur Romeo)"></div>
+        <button class="btn btn-g" onclick="createEvang()">Créer et entrer →</button>
+        <button class="btn btn-o" style="margin-top:8px" onclick="renderLoginStep(1)">← Retour</button>
+      </div>`;
+  }
+}
+function loginAdmin(){
+  const pin = document.getElementById('l-pin')?.value;
+  if(pin !== D().settings.adminPin){ toast('PIN incorrect','err'); return; }
+  USER = {id:'admin', name:'Admin', role:'admin'};
+  startApp();
+}
+function loginEvang(id){
+  const d = D(); const u = d.users.find(x=>x.id===id);
+  if(!u) return;
+  USER = u; startApp();
+}
+function createEvang(){
+  const name = document.getElementById('l-name')?.value.trim();
+  if(!name){ toast('Entrez votre nom','err'); return; }
+  const d = D();
+  const existing = d.users.find(u=>u.name.toLowerCase()===name.toLowerCase()&&u.role==='evang');
+  if(existing){ USER=existing; startApp(); return; }
+  const u = {id:uid(), name, role:'evang', color:avColor(name)};
+  d.users.push(u); save(d);
+  USER = u; startApp();
+}
+function startApp(){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='flex';
+  if(hasSheet()) pullFromSheet();
+  navigate('dashboard');
+  if(!hasSheet()) setTimeout(()=>toast('⚙️ Configurez le Google Sheet pour synchroniser','warn'), 1500);
+}
+function showUserMenu(){
+  if(confirm(`Déconnexion de ${USER?.name} ?`)){ USER=null; showLogin(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard(){
+  const d = D();
+  const all = USER.role==='admin' ? d.guests : d.guests.filter(g=>g.invite_id===USER.id);
+  const total=all.length, conv=all.filter(g=>g.statut==='Converti').length;
+  const pres=all.filter(g=>g.present).length, suivi=all.filter(g=>g.statut==='En suivi').length;
+  const taux = total ? Math.round(conv/total*100) : 0;
+  renderHdr('✦ Evangelism', `${USER.role==='admin'?'Admin':'Évangéliste'} · ${d.settings.campagne}`);
+  const queue = d.offlineQueue||[];
+  let html = `<div class="pad">`;
+  if(queue.length>0){
+    html+=`<div class="q-badge">⏳ <div><b>${queue.length} action${queue.length>1?'s':''} en attente</b> — sera synchronisée dès que le réseau est disponible<br><button class="btn btn-sm btn-o" style="margin-top:6px" onclick="flushQueue().then(()=>{toast('Synchronisation effectuée');renderDashboard()})">Réessayer maintenant</button></div></div>`;
+  }
+  html+=`
+    <div class="highlight-card">
+      <div style="font-size:11px;letter-spacing:1px;color:rgba(255,255,255,0.4);margin-bottom:8px;text-transform:uppercase">Vue d'ensemble</div>
+      <div style="font-size:38px;font-weight:700;color:#fff;line-height:1">${total}</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:14px">invités enregistrés</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div><div style="font-size:22px;font-weight:700;color:#F0CB5A">${conv}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">Convertis</div></div>
+        <div><div style="font-size:22px;font-weight:700;color:#5DCAA5">${pres}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">Présents</div></div>
+        <div><div style="font-size:22px;font-weight:700;color:#AFA9EC">${suivi}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">En suivi</div></div>
+        <div><div style="font-size:22px;font-weight:700;color:#fff">${taux}%</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">Conversion</div></div>
+      </div>
+    </div>`;
+  if(total>0){
+    const sc={};STATUTS.forEach(s=>sc[s]=all.filter(g=>(g.statut||'Nouveau')===s).length);
+    html+=`<div class="sec-lbl">Statuts</div><div class="card card-p">`;
+    STATUTS.forEach(s=>{const n=sc[s];if(!n)return;const p=Math.round(n/total*100);html+=`<div class="bar-row"><div class="bar-lbl">${s}</div><div class="bar-wrap"><div class="bar-fill" style="width:${p}%"></div></div><div class="bar-val">${n}</div></div>`;});
+    html+=`</div>`;
+    if(USER.role==='admin'){
+      const eth={};all.forEach(g=>{if(g.ethnie)eth[g.ethnie]=(eth[g.ethnie]||0)+1;});
+      const top=Object.entries(eth).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      if(top.length){
+        html+=`<div class="sec-lbl">Ethnies</div><div class="card card-p">`;
+        top.forEach(([e,n])=>{html+=`<div class="bar-row"><div class="bar-lbl">${e}</div><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(n/total*100)}%;background:var(--purple)"></div></div><div class="bar-val">${n}</div></div>`;});
+        html+=`</div>`;
+      }
+      const evs=d.users.filter(u=>u.role==='evang').map(u=>({...u,cnt:d.guests.filter(g=>g.invite_id===u.id).length})).sort((a,b)=>b.cnt-a.cnt).slice(0,5);
+      if(evs.length){
+        html+=`<div class="sec-lbl">Top évangélistes</div><div class="card card-p">`;
+        evs.forEach(u=>{const p=evs[0].cnt>0?Math.round(u.cnt/evs[0].cnt*100):0;html+=`<div class="bar-row"><div class="bar-lbl">${u.name.split(' ')[0]}</div><div class="bar-wrap"><div class="bar-fill" style="width:${p}%;background:var(--teal)"></div></div><div class="bar-val">${u.cnt}</div></div>`;});
+        html+=`</div>`;
+      }
+    }
+  } else {
+    html+=`<div class="card card-p" style="text-align:center;padding:32px">
+      <div style="font-size:40px;margin-bottom:10px">🙏</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">Aucun invité encore</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Commencez à enregistrer les participants</div>
+      <button class="btn btn-g" onclick="navigate('register')">➕ Enregistrer</button>
+    </div>`;
+  }
+  html+=`<div class="fr" style="margin-top:10px;margin-bottom:16px">
+    <button class="btn btn-p" onclick="navigate('register')">➕ Enregistrer</button>
+    <button class="btn btn-o" onclick="navigate('checkin')">✅ Check-in</button>
+  </div></div>`;
+  document.getElementById('screen').innerHTML=html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REGISTER
+// ═══════════════════════════════════════════════════════════════
+function renderRegister(editId=null){
+  EDIT_ID = editId;
+  const d=D(); let g={};
+  if(editId) g=d.guests.find(x=>x.id===editId)||{};
+  const evs=d.users.filter(u=>u.role==='evang'||u.role==='admin');
+  renderHdr(editId?'Modifier':'Enregistrer un invité','Formulaire',!!editId);
+  document.getElementById('screen').innerHTML=`
+    <div class="pad">
+      <button class="btn btn-o" style="margin-bottom:12px;font-size:13px" onclick="startQR()">📷 Scanner un QR code</button>
+      <div id="qr-area" style="display:none;margin-bottom:12px">
+        <div style="position:relative;border-radius:12px;overflow:hidden;background:#000;max-width:300px;margin:0 auto">
+          <video id="qr-video" autoplay playsinline style="width:100%;display:block"></video>
+          <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:180px;height:180px;border:2px solid var(--gold);border-radius:12px;pointer-events:none"></div>
+        </div>
+        <button class="btn btn-o btn-sm" style="margin-top:8px;display:block;width:100%" onclick="stopQR();document.getElementById('qr-area').style.display='none'">✕ Fermer</button>
+      </div>
+      <div class="card card-p">
+        <div class="fr">
+          <div class="fg"><div class="lbl">Nom <span class="req">*</span></div><input type="text" id="r-nom" placeholder="Da Costa" value="${g.nom||''}" autocomplete="off"></div>
+          <div class="fg"><div class="lbl">Prénom <span class="req">*</span></div><input type="text" id="r-prenom" placeholder="Abraham" value="${g.prenom||''}" autocomplete="off"></div>
+        </div>
+        <div class="fg"><div class="lbl">Téléphone <span class="req">*</span></div><input type="tel" id="r-tel" placeholder="07 58 XX XX XX" value="${g.tel||''}" inputmode="tel"></div>
+        <div class="fg"><div class="lbl">Lieu d'habitation</div><input type="text" id="r-lieu" placeholder="Yopougon, Cocody, Abobo..." value="${g.lieu||''}"></div>
+        <div class="fr">
+          <div class="fg"><div class="lbl">Groupe ethnique</div>
+            <select id="r-ethnie"><option value="">-- Choisir --</option>${ETHNIES.map(e=>`<option${g.ethnie===e?' selected':''}>${e}</option>`).join('')}</select>
+          </div>
+          <div class="fg"><div class="lbl">Sexe</div>
+            <select id="r-sexe"><option value="">--</option><option${g.sexe==='Homme'?' selected':''}>Homme</option><option${g.sexe==='Femme'?' selected':''}>Femme</option></select>
+          </div>
+        </div>
+        <div class="fr">
+          <div class="fg"><div class="lbl">Age</div><input type="number" id="r-age" placeholder="25" min="5" max="100" value="${g.age||''}" inputmode="numeric"></div>
+          <div class="fg"><div class="lbl">Statut</div>
+            <select id="r-statut">${STATUTS.map(s=>`<option${(g.statut||'Nouveau')===s?' selected':''}>${s}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div class="fg"><div class="lbl">Invité par <span class="req">*</span></div>
+          <select id="r-invite" onchange="document.getElementById('r-invite-other-wrap').style.display=this.value==='__other__'?'block':'none'">
+            <option value="">-- Qui l'a invité ? --</option>
+            ${evs.map(u=>`<option value="${u.id}"${g.invite_id===u.id?' selected':''}>${u.name}</option>`).join('')}
+            <option value="__other__"${g.invite_id==='__other__'?' selected':''}>Autre personne...</option>
+          </select>
+        </div>
+        <div class="fg" id="r-invite-other-wrap" style="display:${g.invite_id==='__other__'?'block':'none'}">
+          <div class="lbl">Préciser le nom</div>
+          <input type="text" id="r-invite-other" placeholder="Nom de l'évangéliste" value="${g.invite_other||''}">
+        </div>
+        <div class="fg"><div class="lbl">Église d'origine</div><input type="text" id="r-eglise" placeholder="Ex: MACA, sans église, première fois..." value="${g.eglise||''}"></div>
+        <div class="fg"><div class="lbl">Notes</div><textarea id="r-notes" rows="2" placeholder="Observations...">${g.notes||''}</textarea></div>
+      </div>
+      <button class="btn btn-g" id="r-btn" onclick="saveGuest()">${editId?'💾 Modifier':'✅ Enregistrer l\'invité'}</button>
+      ${editId?`<button class="btn" style="margin-top:8px;background:var(--red-bg);color:var(--red);border:none" onclick="deleteGuest('${editId}')">🗑 Supprimer cet invité</button>`:''}
+      <div style="height:24px"></div>
+    </div>`;
+}
+
+async function saveGuest(){
+  const nom=document.getElementById('r-nom').value.trim();
+  const prenom=document.getElementById('r-prenom').value.trim();
+  const tel=document.getElementById('r-tel').value.trim();
+  const inv=document.getElementById('r-invite').value;
+  if(!nom||!prenom||!tel){toast('Nom, prénom et téléphone obligatoires','err');return;}
+  if(!inv){toast('Indiquez qui a invité cette personne','err');return;}
+  const d=D();
+  const invUser=d.users.find(u=>u.id===inv);
+  const invOther=document.getElementById('r-invite-other')?.value?.trim();
+  const btn=document.getElementById('r-btn'); btn.disabled=true; btn.innerHTML='<div class="spin"></div>';
+  const g={
+    id:EDIT_ID||uid(), nom, prenom, tel,
+    lieu:document.getElementById('r-lieu').value.trim(),
+    ethnie:document.getElementById('r-ethnie').value,
+    sexe:document.getElementById('r-sexe').value,
+    age:document.getElementById('r-age').value,
+    statut:document.getElementById('r-statut').value||'Nouveau',
+    invite_id:inv==='__other__'?'__other__':inv,
+    invite_name:inv==='__other__'?(invOther||'Autre'):(invUser?.name||''),
+    invite_other:invOther||'',
+    eglise:document.getElementById('r-eglise').value.trim(),
+    notes:document.getElementById('r-notes').value.trim(),
+    present:EDIT_ID?((d.guests.find(x=>x.id===EDIT_ID)||{}).present||false):false,
+    mentor_id:'', suivi_notes:[],
+    ts:EDIT_ID?((d.guests.find(x=>x.id===EDIT_ID)||{}).ts||Date.now()):Date.now()
+  };
+  // Sauvegarde locale immédiate
+  if(EDIT_ID){ const i=d.guests.findIndex(x=>x.id===EDIT_ID); if(i>=0)d.guests[i]=g; else d.guests.push(g); }
+  else d.guests.push(g);
+  save(d);
+  toast(`${prenom} ${nom} enregistré(e) ✓`);
+  // Sync vers sheet en arrière-plan
+  syncToSheet('save_guest', {guest:g}).catch(()=>{});
+  EDIT_ID=null;
+  navigate('dashboard');
+}
+
+async function deleteGuest(id){
+  if(!confirm('Supprimer cet invité ?')) return;
+  const d=D(); d.guests=d.guests.filter(g=>g.id!==id); save(d);
+  syncToSheet('delete_guest',{id}).catch(()=>{});
+  toast('Invité supprimé'); navigate('list');
+}
+
+// QR Scan
+async function startQR(){
+  const area=document.getElementById('qr-area'); area.style.display='block';
+  try {
+    QR_STREAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v=document.getElementById('qr-video'); v.srcObject=QR_STREAM; v.play();
+    qrLoop();
+  } catch(e){ toast('Caméra non disponible','err'); area.style.display='none'; }
+}
+function qrLoop(){
+  if(!QR_STREAM) return;
+  const v=document.getElementById('qr-video');
+  if(!v||v.readyState!==v.HAVE_ENOUGH_DATA){setTimeout(qrLoop,100);return;}
+  const c=document.getElementById('qr-canvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  const ctx=c.getContext('2d'); ctx.drawImage(v,0,0);
+  const img=ctx.getImageData(0,0,c.width,c.height);
+  const code=typeof jsQR!=='undefined'?jsQR(img.data,img.width,img.height):null;
+  if(code?.data){
+    try{
+      const data=JSON.parse(code.data);
+      if(data.nom) document.getElementById('r-nom').value=data.nom;
+      if(data.prenom) document.getElementById('r-prenom').value=data.prenom;
+      if(data.tel) document.getElementById('r-tel').value=data.tel;
+      if(data.lieu) document.getElementById('r-lieu').value=data.lieu;
+      toast('QR lu !'); stopQR(); document.getElementById('qr-area').style.display='none';
+    }catch(e){setTimeout(qrLoop,100);}
+  } else { setTimeout(qrLoop,100); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LIST
+// ═══════════════════════════════════════════════════════════════
+function renderList(){
+  renderHdr('Invités','Tous les enregistrements',false,{lbl:'↻ Sync',fn:'pullFromSheet().then(()=>{renderListContent();toast("Synchronisé ✓")})'});
+  document.getElementById('screen').innerHTML=`
+    <div class="pad">
+      <div class="sb"><span style="font-size:16px">🔍</span><input type="text" placeholder="Nom, téléphone, lieu..." oninput="LIST_Q=this.value;renderListContent()" value="${LIST_Q}"></div>
+      <div class="chip-row">${['Tous',...STATUTS].map(s=>`<span class="chip${LIST_FILTER===s?' on':''}" onclick="LIST_FILTER='${s}';document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));this.classList.add('on');renderListContent()">${s}</span>`).join('')}</div>
+    </div>
+    <div class="card" id="gl"></div>`;
+  renderListContent();
+}
+function renderListContent(){
+  const d=D();
+  let g=USER.role==='admin'?d.guests:d.guests.filter(x=>x.invite_id===USER.id);
+  if(LIST_FILTER!=='Tous') g=g.filter(x=>(x.statut||'Nouveau')===LIST_FILTER);
+  if(LIST_Q){const q=LIST_Q.toLowerCase();g=g.filter(x=>(x.nom+' '+x.prenom+' '+x.tel+' '+(x.lieu||'')).toLowerCase().includes(q));}
+  g=[...g].sort((a,b)=>b.ts-a.ts);
+  const el=document.getElementById('gl'); if(!el) return;
+  if(!g.length){el.innerHTML=`<div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Aucun invité</div></div>`;return;}
+  el.innerHTML=g.map(x=>`
+    <div class="gi" onclick="navigate('guest_detail',{id:'${x.id}'})">
+      <div class="av" style="background:${avColor(x.prenom||'A')}">${initials(x.prenom,x.nom)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="gn">${x.prenom} ${x.nom}</div>
+        <div class="gm">${x.tel}${x.lieu?' · '+x.lieu:''}</div>
+        <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          ${guestBadge(x.statut||'Nouveau')}
+          ${x.present?'<span class="badge" style="background:var(--green-bg);color:var(--green)">✓ Présent</span>':''}
+          ${x.invite_name?`<span style="font-size:11px;color:var(--muted)">par ${x.invite_name}</span>`:''}
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;flex-shrink:0">${fmtDate(x.ts)}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GUEST DETAIL
+// ═══════════════════════════════════════════════════════════════
+function renderGuestDetail(id){
+  const d=D(); const g=d.guests.find(x=>x.id===id);
+  if(!g){navigate('list');return;}
+  renderHdr(`${g.prenom} ${g.nom}`,'Fiche invité',true,{lbl:'Modifier',fn:`navigate('register',{id:'${id}'})`});
+  document.getElementById('screen').innerHTML=`
+    <div class="pad">
+      <div style="text-align:center;margin-bottom:16px">
+        <div class="av" style="width:64px;height:64px;font-size:22px;background:${avColor(g.prenom||'A')};margin:0 auto 10px">${initials(g.prenom,g.nom)}</div>
+        <div style="font-size:22px;font-weight:700">${g.prenom} ${g.nom}</div>
+        <div style="margin-top:6px">${guestBadge(g.statut||'Nouveau')}</div>
+        <div style="margin-top:8px">
+          <select onchange="updateStatus('${id}',this.value)" style="width:auto;font-size:13px;padding:6px 28px 6px 10px;border-radius:8px;display:inline-block">
+            ${STATUTS.map(s=>`<option${(g.statut||'Nouveau')===s?' selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="card card-p">
+        <div class="info-row"><div class="info-k">📱 Téléphone</div><div class="info-v"><a href="tel:${g.tel}" style="color:var(--blue)">${g.tel}</a></div></div>
+        <div class="info-row"><div class="info-k">📍 Lieu</div><div class="info-v">${g.lieu||'-'}</div></div>
+        <div class="info-row"><div class="info-k">👥 Ethnie</div><div class="info-v">${g.ethnie||'-'}</div></div>
+        <div class="info-row"><div class="info-k">⚧ Sexe / Âge</div><div class="info-v">${g.sexe||'-'}${g.age?' · '+g.age+' ans':''}</div></div>
+        <div class="info-row"><div class="info-k">🙏 Invité par</div><div class="info-v">${g.invite_name||'-'}</div></div>
+        <div class="info-row"><div class="info-k">⛪ Église d'origine</div><div class="info-v">${g.eglise||'-'}</div></div>
+        <div class="info-row"><div class="info-k">📅 Enregistré</div><div class="info-v">${fmtDate(g.ts)}</div></div>
+        ${g.notes?`<div class="info-row"><div class="info-k">📝 Notes</div><div class="info-v">${g.notes}</div></div>`:''}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <a href="tel:${g.tel}" style="text-decoration:none"><button class="btn btn-p" style="padding:10px">📞 Appeler</button></a>
+        <a href="${waLink(g.tel,'Bonjour '+g.prenom+' 🙏\n\nNous avons été ravis de vous rencontrer lors de notre campagne d\'évangélisation.\nVous êtes le(la) bienvenu(e) à nos cultes !\n\n• Dimanche : 9h00\n• Mardi soir : Enseignement\n\nBénédictions — Sous-Centre 5')}" target="_blank" style="text-decoration:none"><button class="btn btn-g" style="padding:10px">💬 WhatsApp</button></a>
+      </div>
+      <div class="sec-lbl">Suivi spirituel</div>
+      <div class="card card-p">
+        <div class="fg"><div class="lbl">Mentor assigné</div>
+          <select onchange="assignMentor('${id}',this.value)">
+            <option value="">-- Assigner un mentor --</option>
+            ${d.users.map(u=>`<option value="${u.id}"${g.mentor_id===u.id?' selected':''}>${u.name}</option>`).join('')}
+          </select>
+        </div>
+        <textarea id="note-in" rows="2" placeholder="Ajouter une note de suivi..."></textarea>
+        <button class="btn btn-o" style="margin-top:6px;padding:9px" onclick="addNote('${id}')">+ Ajouter note</button>
+        <div id="notes-list" style="margin-top:10px">
+          ${(g.suivi_notes||[]).slice().reverse().map(n=>`<div class="note-item"><div class="note-dt">${fmtDate(n.ts)} — ${n.by||''}</div><div class="note-txt">${n.text}</div></div>`).join('')||'<div style="font-size:13px;color:var(--muted);text-align:center;padding:10px">Aucune note</div>'}
+        </div>
+      </div>
+    </div>`;
+}
+async function updateStatus(id,val){
+  const d=D(); const g=d.guests.find(x=>x.id===id); if(!g) return;
+  g.statut=val; save(d);
+  syncToSheet('update_status',{id,statut:val}).catch(()=>{});
+  toast(`Statut : ${val}`);
+}
+function assignMentor(id,mid){
+  const d=D(); const g=d.guests.find(x=>x.id===id); if(!g) return;
+  g.mentor_id=mid; save(d);
+  const u=d.users.find(x=>x.id===mid);
+  if(u) toast(`Mentor : ${u.name}`);
+}
+function addNote(id){
+  const txt=document.getElementById('note-in').value.trim(); if(!txt) return;
+  const d=D(); const g=d.guests.find(x=>x.id===id); if(!g) return;
+  if(!g.suivi_notes) g.suivi_notes=[];
+  g.suivi_notes.push({id:uid(),text:txt,ts:Date.now(),by:USER.name});
+  save(d); document.getElementById('note-in').value='';
+  const nl=document.getElementById('notes-list');
+  if(nl) nl.innerHTML=g.suivi_notes.slice().reverse().map(n=>`<div class="note-item"><div class="note-dt">${fmtDate(n.ts)} — ${n.by||''}</div><div class="note-txt">${n.text}</div></div>`).join('');
+  toast('Note ajoutée');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CHECK-IN
+// ═══════════════════════════════════════════════════════════════
+function renderCheckin(){
+  const d=D();
+  const g=USER.role==='admin'?d.guests:d.guests.filter(x=>x.invite_id===USER.id);
+  const pres=g.filter(x=>x.present).length;
+  const pct=g.length?Math.round(pres/g.length*100):0;
+  renderHdr('Check-in',`${pres}/${g.length} présents`);
+  document.getElementById('screen').innerHTML=`
+    <div class="pad">
+      <div class="card card-p" style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;color:var(--muted)">Présence</span><span style="font-size:13px;font-weight:600">${pct}%</span></div>
+        <div class="prog"><div class="prog-f" style="width:${pct}%"></div></div>
+      </div>
+      <div class="sb"><span>🔍</span><input type="text" placeholder="Rechercher..." oninput="renderCheckinList(this.value)"></div>
+    </div>
+    <div class="card" id="ck-list"></div>`;
+  renderCheckinList('');
+}
+function renderCheckinList(q){
+  const d=D();
+  let g=USER.role==='admin'?d.guests:d.guests.filter(x=>x.invite_id===USER.id);
+  if(q) g=g.filter(x=>(x.nom+' '+x.prenom+' '+x.tel).toLowerCase().includes(q.toLowerCase()));
+  const el=document.getElementById('ck-list'); if(!el) return;
+  if(!g.length){el.innerHTML=`<div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">Aucun invité</div></div>`;return;}
+  el.innerHTML=g.map(x=>`
+    <div class="cki">
+      <div class="av" style="background:${avColor(x.prenom||'A')};width:34px;height:34px;font-size:11px">${initials(x.prenom,x.nom)}</div>
+      <div style="flex:1;min-width:0"><div class="gn" style="font-size:14px">${x.prenom} ${x.nom}</div><div class="gm">${x.tel}</div></div>
+      <div class="toggle${x.present?' on':''}" onclick="togglePresence('${x.id}',this)"><div class="toggle-t"></div></div>
+    </div>`).join('');
+}
+function togglePresence(id,el){
+  const d=D(); const g=d.guests.find(x=>x.id===id); if(!g) return;
+  g.present=!g.present; save(d);
+  el.classList.toggle('on',g.present);
+  syncToSheet('update_present',{id,present:g.present}).catch(()=>{});
+  const h=document.querySelector('.hdr-sub');
+  if(h){const p=d.guests.filter(x=>x.present).length;h.textContent=`${p}/${d.guests.length} présents`;}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════════════════════════
+function renderMap(){
+  const d=D();
+  renderHdr('Carte des invités',`Zones d'Abidjan`);
+  document.getElementById('screen').innerHTML=`<div class="pad"><div id="map-el"></div><div class="sec-lbl">Zones chaudes</div><div class="card card-p" id="zone-stats"></div></div>`;
+  setTimeout(()=>{
+    MAP_INST=L.map('map-el').setView([5.3364,-4.0267],11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(MAP_INST);
+    const zc={};
+    d.guests.forEach(g=>{
+      const c=getCoords(g.lieu);
+      if(c){
+        const col=g.statut==='Converti'?'#0F6E56':g.statut==='En suivi'?'#534AB7':'#1B2B4B';
+        L.circleMarker(c,{radius:8,fillColor:col,color:'#C9A227',weight:2,fillOpacity:0.85})
+          .addTo(MAP_INST).bindPopup(`<b>${g.prenom} ${g.nom}</b><br>${g.statut||'Nouveau'}<br>${g.lieu||''}`);
+        const z=(g.lieu||'').split(/[\s,]+/)[0].toLowerCase();
+        if(z) zc[z]=(zc[z]||0)+1;
+      }
+    });
+    const el=document.getElementById('zone-stats');
+    if(el){
+      const top=Object.entries(zc).sort((a,b)=>b[1]-a[1]).slice(0,6);
+      el.innerHTML=top.length?top.map(([z,n])=>`<div class="bar-row"><div class="bar-lbl" style="text-transform:capitalize">${z}</div><div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(n/top[0][1]*100)}%"></div></div><div class="bar-val">${n}</div></div>`).join(''):'<div style="font-size:13px;color:var(--muted);text-align:center;padding:12px">Ajoutez des lieux d\'habitation pour voir la carte</div>';
+    }
+  },200);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LEADERBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderLeaderboard(){
+  const d=D();
+  const sc=d.users.filter(u=>u.role==='evang').map(u=>{
+    const my=d.guests.filter(g=>g.invite_id===u.id);
+    return {...u,total:my.length,conv:my.filter(g=>g.statut==='Converti').length,pres:my.filter(g=>g.present).length,pts:my.length*10+my.filter(g=>g.statut==='Converti').length*50+my.filter(g=>g.present).length*5};
+  }).sort((a,b)=>b.pts-a.pts);
+  renderHdr('Classement','Top évangélistes');
+  if(!sc.length){document.getElementById('screen').innerHTML=`<div class="pad"><div class="empty"><div class="empty-ico">🏆</div><div class="empty-txt">Aucun évangéliste</div></div></div>`;return;}
+  const medals=['r1','r2','r3'];
+  document.getElementById('screen').innerHTML=`<div class="pad">
+    <div class="card card-p">
+      ${sc.map((u,i)=>`
+        <div class="lbr">
+          <div class="lbr-r ${i<3?medals[i]:'rn'}">${i+1}</div>
+          <div class="av" style="background:${u.color||avColor(u.name)};width:34px;height:34px;font-size:11px">${(u.name||'?')[0].toUpperCase()}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600">${u.name}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">${u.total} invités · ${u.conv} convertis · ${u.pres} présents</div>
+            <div style="margin-top:5px"><div class="prog" style="height:4px"><div class="prog-f" style="width:${sc[0].pts>0?Math.round(u.pts/sc[0].pts*100):0}%"></div></div></div>
+          </div>
+          <div class="lbr-sc">${u.pts}<span style="font-size:10px;color:var(--muted)">pts</span></div>
+        </div>`).join('')}
+    </div>
+    <div class="card card-p" style="margin-top:10px;font-size:13px;color:var(--muted);line-height:1.8">
+      <b style="color:var(--text)">Barème :</b><br>Invité enregistré = 10 pts<br>Converti = 50 pts bonus<br>Présent au culte = 5 pts
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INTELLIGENCE IA
+// ═══════════════════════════════════════════════════════════════
+function renderIntelligence(){
+  const d=D();
+  renderHdr('Church Intelligence','Analyse & insights');
+  const ins=genInsights(d);
+  document.getElementById('screen').innerHTML=`<div class="pad">
+    <div class="sec-lbl">Insights automatiques</div>
+    ${ins.map(i=>`<div class="ins-card"><div class="ins-t">${i.type}</div><div class="ins-txt">${i.txt}</div></div>`).join('')}
+    ${d.settings.claudeKey?`
+    <div class="sec-lbl">Analyse IA avec Claude</div>
+    <div class="card card-p">
+      <textarea id="ai-q" rows="3" placeholder="Ex: Quelle zone prioriser pour les prochaines cellules ?"></textarea>
+      <button class="btn btn-p" style="margin-top:8px" onclick="askAI()">🧠 Analyser →</button>
+    </div>
+    <div id="ai-out"></div>`:`
+    <div class="card card-p" style="text-align:center;padding:24px">
+      <div style="font-size:32px;margin-bottom:10px">🔑</div>
+      <div style="font-size:14px;color:var(--muted);margin-bottom:12px">Ajoutez une clé Claude API pour activer l'analyse IA avancée</div>
+      <button class="btn btn-o btn-sm" onclick="navigate('settings')">⚙️ Réglages</button>
+    </div>`}
+  </div>`;
+}
+function genInsights(d){
+  const g=d.guests; const ins=[];
+  if(!g.length){return [{type:'INFO',txt:'Enregistrez vos premiers invités pour obtenir des analyses.'}];}
+  const total=g.length,conv=g.filter(x=>x.statut==='Converti').length,pres=g.filter(x=>x.present).length;
+  if(conv>0) ins.push({type:'CONVERSION',txt:`${conv}/${total} personnes sont converties (${Math.round(conv/total*100)}%). ${conv>total*0.2?'Excellent taux !':'Intensifiez le suivi pastoral pour augmenter ce chiffre.'}`});
+  const zones={};g.forEach(x=>{if(x.lieu){const z=x.lieu.split(/[\s,]+/)[0];zones[z]=(zones[z]||0)+1;}});
+  const topZ=Object.entries(zones).sort((a,b)=>b[1]-a[1])[0];
+  if(topZ) ins.push({type:'GÉOGRAPHIE',txt:`Zone la plus représentée : <b>${topZ[0]}</b> avec ${topZ[1]} invités. Priorité pour créer une cellule.`});
+  const young=g.filter(x=>x.age&&parseInt(x.age)<=30).length;
+  if(young>0) ins.push({type:'DÉMOGRAPHIE',txt:`${Math.round(young/g.length*100)}% des invités ont 30 ans ou moins. ${young>g.length*0.5?'La campagne touche fortement les jeunes — exploitez cela.':'Stratégies ciblées jeunes recommandées.'}`});
+  const sans=g.filter(x=>!x.eglise||x.eglise.toLowerCase().includes('sans')||x.eglise.toLowerCase().includes('jamais')||x.eglise.toLowerCase().includes('première')).length;
+  if(sans>0) ins.push({type:'ÉVANGÉLISATION',txt:`${sans} invités n'avaient pas d'église avant. Ce sont vos contacts les plus réceptifs — suivi immédiat recommandé.`});
+  if(pres>0) ins.push({type:'PRÉSENCE',txt:`${pres}/${total} invités ont été marqués présents (${Math.round(pres/total*100)}%). ${pres/total>0.6?'Très bon taux de présence.':'Renforcez les rappels WhatsApp avant le prochain culte.'}`});
+  const evs=d.users.filter(u=>u.role==='evang').map(u=>({...u,cnt:g.filter(x=>x.invite_id===u.id).length})).sort((a,b)=>b.cnt-a.cnt);
+  if(evs.length>1&&evs[0].cnt>0) ins.push({type:'PERFORMANCE',txt:`Top évangéliste : <b>${evs[0].name}</b> — ${evs[0].cnt} invités. Organisez un partage de sa méthode avec l'équipe.`});
+  return ins;
+}
+async function askAI(){
+  const q=document.getElementById('ai-q').value.trim(); if(!q){toast('Posez une question','err');return;}
+  const d=D(); const out=document.getElementById('ai-out');
+  out.innerHTML='<div style="text-align:center;padding:20px"><div class="spin"></div></div>';
+  const stats={total:d.guests.length,convertis:d.guests.filter(g=>g.statut==='Converti').length,presences:d.guests.filter(g=>g.present).length,zones:{},ethnies:{},tranches:{jeunes:d.guests.filter(g=>g.age&&parseInt(g.age)<=30).length,adultes:d.guests.filter(g=>g.age&&parseInt(g.age)>30&&parseInt(g.age)<=60).length}};
+  d.guests.forEach(g=>{if(g.lieu){const z=g.lieu.split(' ')[0];stats.zones[z]=(stats.zones[z]||0)+1;}if(g.ethnie)stats.ethnies[g.ethnie]=(stats.ethnies[g.ethnie]||0)+1;});
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':d.settings.claudeKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:`Tu es un conseiller expert en croissance d'église et évangélisation en Côte d'Ivoire (Abidjan).\n\nDonnées campagne:\n${JSON.stringify(stats,null,2)}\n\nQuestion: ${q}\n\nRéponse courte, pratique, adaptée au contexte ivoirien et chrétien.`}]})});
+    const data=await resp.json();
+    out.innerHTML=`<div class="ins-card" style="border-left-color:var(--purple)"><div class="ins-t">CLAUDE — ANALYSE IA</div><div class="ins-txt">${(data.content?.[0]?.text||'Erreur').replace(/\n/g,'<br>')}</div></div>`;
+  }catch(e){out.innerHTML=`<div class="ins-card" style="border-left-color:var(--red)"><div class="ins-t">ERREUR</div><div class="ins-txt">Vérifiez votre clé API et la connexion.</div></div>`;}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MESSAGES WHATSAPP
+// ═══════════════════════════════════════════════════════════════
+const TEMPLATES=[
+  {id:'welcome',lbl:'Bienvenue',fn:g=>`Bonjour ${g.prenom} 🙏\n\nNous avons été ravis de vous rencontrer lors de notre campagne.\nVous êtes le(la) bienvenu(e) à nos cultes !\n\n• 📅 Dimanche : 9h00\n• 📅 Mardi soir : Enseignement\n\nQue Dieu vous bénisse ! — Sous-Centre 5`},
+  {id:'rappel',lbl:'Rappel culte',fn:g=>`Bonjour ${g.prenom} 😊\n\n📅 Rappel : culte ce dimanche à 9h00 !\n\nNous serions heureux de vous voir parmi nous.\n\nBénédictions 🙏 — Sous-Centre 5`},
+  {id:'suivi',lbl:'Suivi pastoral',fn:g=>`Bonjour ${g.prenom},\n\nJe prends de vos nouvelles 🙏\nComment allez-vous depuis notre rencontre ?\n\nJe suis disponible si vous souhaitez discuter ou prier ensemble.\n\nDieu vous bénisse — ${USER?.name||''}`},
+  {id:'convert',lbl:'Félicitations',fn:g=>`Bonjour ${g.prenom} ! 🎉\n\nFélicitations pour votre décision de suivre Christ !\nNous sommes là pour vous accompagner.\n\nRejoignez notre groupe de nouveaux convertis 💪\n\nBénédictions — Sous-Centre 5`}
+];
+let CUR_TPL=TEMPLATES[0];
+function renderMessages(){
+  renderHdr('Messages WhatsApp','Modèles de contact');
+  document.getElementById('screen').innerHTML=`<div class="pad">
+    <div class="sec-lbl">Modèle</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      ${TEMPLATES.map(t=>`<button class="btn btn-o btn-sm" id="tb-${t.id}" onclick="selectTpl('${t.id}')" style="${CUR_TPL.id===t.id?'background:var(--navy);color:#fff;':''}">${t.lbl}</button>`).join('')}
+    </div>
+    <div class="card card-p" style="margin-bottom:14px">
+      <div class="lbl">Aperçu</div>
+      <div class="wa-msg" id="tpl-preview" style="white-space:pre-line">${CUR_TPL.fn({prenom:'[Prénom]'})}</div>
+    </div>
+    <div class="sec-lbl">Envoyer à un invité</div>
+    <div class="sb"><span>🔍</span><input type="text" placeholder="Rechercher..." oninput="renderMsgList(this.value)"></div>
+    <div class="card" id="msg-list"></div>
+  </div>`;
+  renderMsgList('');
+}
+function selectTpl(id){
+  CUR_TPL=TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
+  document.querySelectorAll('[id^="tb-"]').forEach(b=>b.style.cssText='');
+  document.getElementById('tb-'+id).style.cssText='background:var(--navy);color:#fff;';
+  document.getElementById('tpl-preview').textContent=CUR_TPL.fn({prenom:'[Prénom]'});
+}
+function renderMsgList(q){
+  const d=D();
+  let g=USER.role==='admin'?d.guests:d.guests.filter(x=>x.invite_id===USER.id);
+  if(q) g=g.filter(x=>(x.nom+' '+x.prenom).toLowerCase().includes(q.toLowerCase()));
+  const el=document.getElementById('msg-list'); if(!el) return;
+  el.innerHTML=g.length?g.map(x=>`
+    <div class="gi" style="padding:10px 14px">
+      <div class="av" style="background:${avColor(x.prenom||'A')};width:34px;height:34px;font-size:11px">${initials(x.prenom,x.nom)}</div>
+      <div style="flex:1"><div class="gn" style="font-size:14px">${x.prenom} ${x.nom}</div><div class="gm">${x.tel}</div></div>
+      <a href="${waLink(x.tel,CUR_TPL.fn(x))}" target="_blank" style="text-decoration:none">
+        <button class="btn btn-g btn-sm" style="background:#25D366;border:none;color:#fff">💬 WA</button>
+      </a>
+    </div>`).join(''):`<div class="empty"><div class="empty-ico">📱</div><div class="empty-txt">Aucun invité</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SYNC SCREEN
+// ═══════════════════════════════════════════════════════════════
+function renderSyncScreen(){
+  const d=D(); const q=d.offlineQueue||[];
+  renderHdr('Synchronisation','Google Sheets');
+  document.getElementById('screen').innerHTML=`<div class="pad">
+    <div class="card card-p" style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div class="sync-dot sync-${SYNC_STATUS}" style="width:10px;height:10px"></div>
+        <div style="font-size:15px;font-weight:600">${SYNC_STATUS==='ok'?'Synchronisé':SYNC_STATUS==='pending'?'En cours...':SYNC_STATUS==='err'?'Hors ligne':'En attente'}</div>
+      </div>
+      <div class="info-row"><div class="info-k">Invités locaux</div><div class="info-v">${d.guests.length}</div></div>
+      <div class="info-row"><div class="info-k">Actions en attente</div><div class="info-v" style="color:${q.length?'var(--amber)':'var(--teal)'}">${q.length}</div></div>
+      <div class="info-row"><div class="info-k">Sheet configuré</div><div class="info-v">${hasSheet()?'✅ Oui':'❌ Non'}</div></div>
+    </div>
+    <div class="fr" style="margin-bottom:12px">
+      <button class="btn btn-p" onclick="pullFromSheet().then(()=>{toast('Données récupérées ✓');renderSyncScreen()})">⬇ Télécharger</button>
+      <button class="btn btn-o" onclick="flushQueue().then(()=>{toast('Queue envoyée ✓');renderSyncScreen()})">⬆ Envoyer queue</button>
+    </div>
+    <button class="btn btn-g" onclick="bulkUpload()">☁️ Tout synchroniser vers le Sheet</button>
+    ${!hasSheet()?`
+    <div class="ins-card" style="margin-top:14px;border-left-color:var(--red)">
+      <div class="ins-t">ACTION REQUISE</div>
+      <div class="ins-txt">Google Sheet non configuré. Allez dans <b>Réglages</b> pour ajouter l'URL du script.</div>
+    </div>
+    <button class="btn btn-o" style="margin-top:10px" onclick="navigate('settings')">⚙️ Configurer maintenant →</button>`:''}
+  </div>`;
+}
+async function bulkUpload(){
+  if(!hasSheet()){toast('Configurez le Sheet d\'abord','err');return;}
+  toast('Envoi en cours...','warn');
+  const d=D();
+  try{
+    const res=await sheetPost({action:'bulk_save',guests:d.guests});
+    toast(`✓ ${res.created||0} ajoutés, ${res.updated||0} mis à jour`);
+    setSyncStatus('ok');
+    const d2=D(); d2.offlineQueue=[]; save(d2);
+    renderSyncScreen();
+  }catch(e){toast('Erreur de synchronisation','err');}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+function renderSettings(){
+  const d=D();
+  renderHdr('Réglages','Configuration');
+  document.getElementById('screen').innerHTML=`<div class="pad">
+    <div class="sec-lbl">Campagne</div>
+    <div class="card card-p">
+      <div class="fg"><div class="lbl">Nom de la campagne</div><input type="text" id="s-camp" value="${d.settings.campagne||'Campagne 2026'}"></div>
+      <button class="btn btn-o" style="padding:10px" onclick="saveSettings()">💾 Sauvegarder</button>
+    </div>
+
+    <div class="sec-lbl">🔗 Google Sheet — Synchronisation</div>
+    <div class="card card-p">
+      <div class="fg">
+        <div class="lbl">URL du script Google Apps Script</div>
+        <input type="text" id="s-url" value="${d.settings.sheetUrl||''}" placeholder="https://script.google.com/macros/s/...">
+        <div style="font-size:12px;color:var(--muted);margin-top:5px">Collez ici l'URL de déploiement (voir guide ci-dessous)</div>
+      </div>
+      <button class="btn btn-p" onclick="testAndSaveSheet()">🔗 Connecter le Sheet</button>
+      ${hasSheet()?`<div style="font-size:12px;color:var(--teal);margin-top:8px;text-align:center">✅ Sheet connecté</div>`:''}
+    </div>
+
+    <div class="sec-lbl">Guide d'installation Google Sheet</div>
+    <div class="card card-p">
+      <div class="setup-step"><div class="step-num">1</div><div class="step-content"><h4>Créer un Google Sheet</h4><p>Allez sur <b>sheets.google.com</b> → "Nouveau". Nommez-le "Evangelism Manager".</p></div></div>
+      <div class="setup-step"><div class="step-num">2</div><div class="step-content"><h4>Ouvrir Apps Script</h4><p>Dans le Sheet : menu <b>Extensions → Apps Script</b>. Un éditeur de code s'ouvre.</p></div></div>
+      <div class="setup-step"><div class="step-num">3</div><div class="step-content"><h4>Coller le script</h4><p>Supprimez tout le code existant. Collez le contenu du fichier <code>apps-script.gs</code> fourni.</p></div></div>
+      <div class="setup-step"><div class="step-num">4</div><div class="step-content"><h4>Lancer le setup</h4><p>Dans l'éditeur, sélectionnez la fonction <code>setup</code> et cliquez sur ▶ Exécuter. Autorisez les permissions.</p></div></div>
+      <div class="setup-step"><div class="step-num">5</div><div class="step-content"><h4>Déployer</h4><p>Cliquez <b>Déployer → Nouvelle déploiement → Application web</b>. Accès : <b>Tout le monde (anonyme)</b>. Copiez l'URL.</p></div></div>
+      <div class="setup-step" style="border:none"><div class="step-num">6</div><div class="step-content"><h4>Coller l'URL ici</h4><p>Collez l'URL dans le champ "URL du script" ci-dessus et cliquez "Connecter".</p></div></div>
+    </div>
+
+    <div class="sec-lbl">Sécurité admin</div>
+    <div class="card card-p">
+      <div class="fg"><div class="lbl">Code PIN admin</div><input type="number" id="s-pin" value="${d.settings.adminPin}" inputmode="numeric" maxlength="6"></div>
+      <button class="btn btn-o" style="padding:10px" onclick="saveSettings()">💾 Sauvegarder PIN</button>
+    </div>
+
+    <div class="sec-lbl">Intelligence IA (optionnel)</div>
+    <div class="card card-p">
+      <div class="fg"><div class="lbl">Clé API Claude</div><input type="text" id="s-key" value="${d.settings.claudeKey||''}" placeholder="sk-ant-..."></div>
+      <button class="btn btn-o" style="padding:10px" onclick="saveSettings()">💾 Sauvegarder</button>
+    </div>
+
+    <div class="sec-lbl">Données</div>
+    <div class="card card-p">
+      <button class="btn btn-o" style="margin-bottom:8px" onclick="doExport()">📤 Exporter JSON</button>
+      <button class="btn" style="background:var(--red-bg);color:var(--red);border:none" onclick="clearData()">🗑 Effacer toutes les données locales</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>`;
+}
+function saveSettings(){
+  const d=D();
+  const camp=document.getElementById('s-camp')?.value?.trim();
+  const pin=document.getElementById('s-pin')?.value?.trim();
+  const key=document.getElementById('s-key')?.value?.trim();
+  if(camp) d.settings.campagne=camp;
+  if(pin) d.settings.adminPin=pin;
+  if(key!==undefined) d.settings.claudeKey=key;
+  save(d); toast('Réglages sauvegardés ✓');
+}
+async function testAndSaveSheet(){
+  const url=document.getElementById('s-url').value.trim();
+  if(!url){toast('Entrez l\'URL d\'abord','err');return;}
+  const d=D(); d.settings.sheetUrl=url; save(d);
+  toast('Test de connexion...','warn');
+  try{
+    const res=await fetch(url+'?action=ping');
+    const data=JSON.parse(await res.text());
+    if(data.status==='ok'){
+      toast('✅ Sheet connecté avec succès !');
+      renderSettings();
+    } else { throw new Error(); }
+  }catch(e){ toast('URL invalide ou pas encore déployée. Vérifiez les étapes.','err'); }
+}
+function clearData(){
+  if(!confirm('Effacer toutes les données locales ?')) return;
+  if(!confirm('Cette action est irréversible. Confirmer ?')) return;
+  localStorage.removeItem('em_v2'); toast('Données effacées'); showLogin();
+}
+function doExport(){
+  const d=D();
+  const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`evangelism_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  toast('Export JSON téléchargé');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+showLogin();
+</script>
+</body>
+</html>
