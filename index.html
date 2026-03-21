@@ -13,9 +13,9 @@
 <style>
 :root{--navy:#1B2B4B;--navy2:#2A3F6F;--gold:#C9A227;--gold2:#F0CB5A;--bg:#F5F4F0;--white:#FFFFFF;--text:#1E2433;--muted:#64748B;--border:#E2E0D8;--teal:#0F6E56;--teal-bg:#E1F5EE;--purple:#534AB7;--purple-bg:#EEEDFE;--amber:#854F0B;--amber-bg:#FAEEDA;--blue:#185FA5;--blue-bg:#E6F1FB;--red:#A32D2D;--red-bg:#FCEBEB;--green:#3B6D11;--green-bg:#EAF3DE;--safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--text)}
-#app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
-#screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(66px + var(--safe-bot))}
+html,body{height:100%;height:100dvh;overflow:hidden;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--text)}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(72px + var(--safe-bot))}
 .hdr{background:var(--navy);color:#fff;padding:calc(10px + var(--safe-top)) 16px 10px;display:flex;align-items:center;gap:10px;flex-shrink:0}
 .hdr-back{width:34px;height:34px;border:1px solid rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;flex-shrink:0;color:#fff;background:none;font-family:inherit}
 .hdr-info{flex:1;min-width:0}
@@ -28,13 +28,14 @@ html,body{height:100%;overflow:hidden;background:var(--bg);font-family:-apple-sy
 .sync-pending{background:#FFC107;animation:pulse 1s infinite}
 .sync-err{background:#F44336}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
-#bnav{background:var(--white);border-top:0.5px solid var(--border);display:flex;padding-bottom:var(--safe-bot);flex-shrink:0;box-shadow:0 -1px 8px rgba(0,0,0,0.06)}
-.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:pointer;color:var(--muted);position:relative;min-height:56px;transition:color 0.15s}
+#bnav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--white);border-top:1px solid var(--border);display:flex;padding-bottom:max(var(--safe-bot),4px);box-shadow:0 -2px 12px rgba(0,0,0,0.1)}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 2px 6px;cursor:pointer;color:var(--muted);position:relative;min-height:54px;transition:color 0.15s;-webkit-tap-highlight-color:transparent}
 .ni.on{color:var(--navy)}
-.ni-ico{font-size:22px;line-height:1}
-.ni-lbl{font-size:10px;margin-top:3px;font-weight:500}
-.ni.on::after{content:'';position:absolute;bottom:4px;width:4px;height:4px;background:var(--gold);border-radius:50%}
-.ni-badge{position:absolute;top:6px;right:calc(50% - 16px);background:var(--gold);color:var(--navy);border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
+.ni-ico{font-size:24px;line-height:1}
+.ni-lbl{font-size:10px;margin-top:4px;font-weight:600}
+.ni.on .ni-lbl{color:var(--navy)}
+.ni.on::after{content:'';position:absolute;top:4px;width:20px;height:3px;background:var(--gold);border-radius:0 0 3px 3px}
+.ni-badge{position:absolute;top:4px;right:calc(50% - 18px);background:var(--gold);color:var(--navy);border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
 .pad{padding:16px}
 .sec-lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin:18px 0 8px}
 .sec-lbl:first-child{margin-top:0}
@@ -164,13 +165,15 @@ code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:12px;font-
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <canvas id="qr-canvas" style="display:none"></canvas>
 
 <script>
 // ═══════════════════════════════════════════════════════════════
 // CONFIG
 // ═══════════════════════════════════════════════════════════════
-const APP_VER = '2.0';
+const APP_VER = '2.1';
 const STATUTS = ['Nouveau','Visiteur','Converti','En suivi','Perdu'];
 const S_CLS   = {Nouveau:'b-new',Visiteur:'b-vis',Converti:'b-con','En suivi':'b-fol',Perdu:'b-los'};
 const ETHNIES = ['Baoulé','Bété','Dioula','Guéré','Malinké','Sénoufo','Agni','Attié','Ébrié','Krou','Wobé','Mossi','Burkinabé','Ghanéen','Nigérian','Sénégalais','Autre'];
@@ -1119,7 +1122,7 @@ function renderSettings(){
 
     <div class="sec-lbl">Données</div>
     <div class="card card-p">
-      <button class="btn btn-o" style="margin-bottom:8px" onclick="doExport()">📤 Exporter JSON</button>
+      <button class="btn btn-o" style="margin-bottom:8px" onclick="doExport()">📤 Exporter (PDF / JSON)</button>
       <button class="btn" style="background:var(--red-bg);color:var(--red);border:none" onclick="clearData()">🗑 Effacer toutes les données locales</button>
     </div>
     <div style="height:20px"></div>
@@ -1156,10 +1159,183 @@ function clearData(){
 }
 function doExport(){
   const d=D();
+  renderHdr('Exporter les données','Choisir le format');
+  const guests=USER.role==='admin'?d.guests:d.guests.filter(g=>g.invite_id===USER.id);
+  const conv=guests.filter(g=>g.statut==='Converti').length;
+  const pres=guests.filter(g=>g.present).length;
+  document.getElementById('screen').innerHTML=`
+    <div class="pad">
+      <div class="highlight-card" style="margin-bottom:16px">
+        <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:6px">${d.settings.campagne||'Campagne 2026'}</div>
+        <div style="font-size:32px;font-weight:700;color:#fff">${guests.length} invités</div>
+        <div style="display:flex;gap:16px;margin-top:10px">
+          <div><div style="font-size:18px;font-weight:700;color:#F0CB5A">${conv}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">Convertis</div></div>
+          <div><div style="font-size:18px;font-weight:700;color:#5DCAA5">${pres}</div><div style="font-size:11px;color:rgba(255,255,255,0.4)">Présents</div></div>
+        </div>
+      </div>
+
+      <div class="sec-lbl">Format d'export</div>
+
+      <div class="card card-p" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:42px;height:42px;background:#FCEBEB;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">📄</div>
+          <div>
+            <div style="font-size:15px;font-weight:600;color:var(--text)">Rapport PDF</div>
+            <div style="font-size:12px;color:var(--muted)">Tableau complet imprimable · Statistiques incluses</div>
+          </div>
+        </div>
+        <button class="btn btn-p" onclick="exportPDF()">📄 Télécharger le PDF</button>
+      </div>
+
+      <div class="card card-p" style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+          <div style="width:42px;height:42px;background:#E1F5EE;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">📊</div>
+          <div>
+            <div style="font-size:15px;font-weight:600;color:var(--text)">Fichier JSON</div>
+            <div style="font-size:12px;color:var(--muted)">Sauvegarde complète · Importable dans l'app</div>
+          </div>
+        </div>
+        <button class="btn btn-o" onclick="exportJSON()">📊 Télécharger le JSON</button>
+      </div>
+
+      <div id="export-status" style="margin-top:8px"></div>
+    </div>`;
+}
+
+function exportJSON(){
+  const d=D();
   const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=`evangelism_${new Date().toISOString().slice(0,10)}.json`; a.click();
-  toast('Export JSON téléchargé');
+  toast('Export JSON téléchargé ✓');
+}
+
+function exportPDF(){
+  const d=D();
+  const guests=USER.role==='admin'?d.guests:d.guests.filter(g=>g.invite_id===USER.id);
+  if(!guests.length){toast('Aucun invité à exporter','err');return;}
+
+  const status=document.getElementById('export-status');
+  if(status) status.innerHTML='<div style="text-align:center;padding:16px"><div class="spin"></div><div style="font-size:13px;color:var(--muted);margin-top:10px">Génération du PDF...</div></div>';
+
+  setTimeout(()=>{
+    try{
+      const {jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      const campagne=d.settings.campagne||'Campagne 2026';
+      const dateStr=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+      const W=doc.internal.pageSize.getWidth();
+
+      // ── En-tête ──
+      doc.setFillColor(27,43,75);
+      doc.rect(0,0,W,22,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(16); doc.setFont('helvetica','bold');
+      doc.text('EVANGELISM MANAGER',14,10);
+      doc.setFontSize(10); doc.setFont('helvetica','normal');
+      doc.text(campagne+' · Généré le '+dateStr,14,17);
+      doc.setTextColor(201,162,39);
+      doc.setFontSize(10);
+      doc.text('Sous-Centre 5',W-14,14,{align:'right'});
+
+      // ── Stats ──
+      const conv=guests.filter(g=>g.statut==='Converti').length;
+      const pres=guests.filter(g=>g.present).length;
+      const taux=guests.length?Math.round(conv/guests.length*100):0;
+      const stats=[
+        ['Total invités','Convertis','Présents','Taux conversion'],
+        [guests.length+'',conv+'',pres+'',taux+'%']
+      ];
+      doc.autoTable({
+        startY:26,
+        head:[stats[0]],body:[stats[1]],
+        theme:'grid',
+        styles:{fontSize:11,halign:'center',fontStyle:'bold'},
+        headStyles:{fillColor:[201,162,39],textColor:[27,43,75],fontStyle:'bold'},
+        bodyStyles:{fillColor:[245,244,240],textColor:[30,36,51],fontSize:14,cellPadding:4},
+        margin:{left:14,right:14},
+        tableWidth:'auto',
+        columnStyles:{0:{cellWidth:60},1:{cellWidth:60},2:{cellWidth:60},3:{cellWidth:60}}
+      });
+
+      // ── Répartition par statut ──
+      const statCounts={};
+      ['Nouveau','Visiteur','Converti','En suivi','Perdu'].forEach(s=>{
+        statCounts[s]=guests.filter(g=>(g.statut||'Nouveau')===s).length;
+      });
+      const statRows=Object.entries(statCounts).filter(([,n])=>n>0).map(([s,n])=>[s,n+'',Math.round(n/guests.length*100)+'%']);
+
+      doc.autoTable({
+        startY:doc.lastAutoTable.finalY+6,
+        head:[['Statut','Nombre','%']],
+        body:statRows,
+        theme:'striped',
+        styles:{fontSize:9},
+        headStyles:{fillColor:[27,43,75],textColor:[255,255,255]},
+        margin:{left:14,right:14},
+        tableWidth:80
+      });
+
+      // ── Tableau principal ──
+      const cols=['#','Nom','Prénom','Téléphone','Lieu','Ethnie','Sexe','Âge','Statut','Invité par','Présent','Date'];
+      const rows=guests.map((g,i)=>[
+        (i+1)+'',
+        g.nom||'',
+        g.prenom||'',
+        g.tel||'',
+        g.lieu||'',
+        g.ethnie||'',
+        g.sexe||'',
+        g.age||'',
+        g.statut||'Nouveau',
+        g.invite_name||'',
+        g.present?'Oui':'Non',
+        g.date||fmtDate(g.ts)
+      ]);
+
+      // Couleurs par statut
+      const SC={Nouveau:[230,241,251],Visiteur:[250,238,218],Converti:[234,243,222],'En suivi':[238,237,254],Perdu:[252,235,235]};
+
+      doc.autoTable({
+        startY:doc.lastAutoTable.finalY+6,
+        head:[cols],
+        body:rows,
+        theme:'grid',
+        styles:{fontSize:7.5,cellPadding:2,overflow:'linebreak'},
+        headStyles:{fillColor:[27,43,75],textColor:[255,255,255],fontStyle:'bold',fontSize:8},
+        columnStyles:{
+          0:{cellWidth:8,halign:'center'},
+          1:{cellWidth:22},2:{cellWidth:22},3:{cellWidth:28},
+          4:{cellWidth:22},5:{cellWidth:18},6:{cellWidth:10,halign:'center'},
+          7:{cellWidth:10,halign:'center'},8:{cellWidth:20},9:{cellWidth:26},
+          10:{cellWidth:14,halign:'center'},11:{cellWidth:16,halign:'center'}
+        },
+        margin:{left:14,right:14},
+        didParseCell:function(data){
+          if(data.section==='body'){
+            const statut=rows[data.row.index]?.[8];
+            const c=SC[statut]||[255,255,255];
+            data.cell.styles.fillColor=c;
+          }
+        },
+        didDrawPage:function(data){
+          // Pied de page
+          const pg=doc.internal.getCurrentPageInfo().pageNumber;
+          const total=doc.internal.getNumberOfPages();
+          doc.setFontSize(8); doc.setTextColor(150,150,150);
+          doc.text(`Page ${pg}/${total} · ${campagne} · Evangelism Manager`,W/2,doc.internal.pageSize.getHeight()-5,{align:'center'});
+        }
+      });
+
+      doc.save(`rapport_${campagne.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.pdf`);
+      if(status) status.innerHTML='<div style="background:var(--green-bg);border-radius:10px;padding:12px 16px;font-size:14px;color:var(--teal);text-align:center">✅ PDF généré et téléchargé</div>';
+      toast('PDF téléchargé ✓');
+    }catch(err){
+      console.error(err);
+      if(status) status.innerHTML='<div style="background:var(--red-bg);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--red)">Erreur PDF. Essayez le JSON ou rechargez la page.</div>';
+      toast('Erreur PDF','err');
+    }
+  },100);
 }
 
 // ─── INIT ─────────────────────────────────────────────────────
